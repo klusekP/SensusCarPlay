@@ -23,6 +23,7 @@ static unsigned begun;
 #include "wheel.h"
 #include "present.h"
 #include "choice.h"
+#include "field.h"
 #include "places.h"
 #include "call.h"
 #include "source.h"
@@ -112,7 +113,7 @@ static int work(bool byRadio) {
       DeleteFileW(file); }
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 1.0.17-beta%s, %u s after the radio",byRadio ? L", started by the radio" : L"",begun/1000);
+    ihu_log(L"[receiver] SensusCarPlay 1.0.18-beta%s, %u s after the radio",byRadio ? L", started by the radio" : L"",begun/1000);
     static const wchar_t *const reports[]={L"odbiornik.txt",L"odbiornik-1.txt",L"odbiornik-2.txt",L"odbiornik-3.txt"};
     live::begin(base,reports,4,0);
     source::repair(base);                                 // a wireless test cut short may have left the car's internet switched; put it back
@@ -134,7 +135,7 @@ static int work(bool byRadio) {
     }
     plane::begin(base);
     release::begin(base);
-    fourth::begin(base); reopen::opens=fourth::opened; reopen::reload=fourth::reload; present::fourthTile=fourth::step; present::mediaTile=&fourth::media; present::ourNumber=&fourth::mine; present::list=choice::step; wheel::also=choice::listen; choice::begin(base);
+    fourth::begin(base); reopen::opens=fourth::opened; reopen::reload=fourth::reload; present::fourthTile=fourth::step; present::mediaTile=&fourth::media; present::ourNumber=&fourth::mine; present::list=[](bool here,unsigned window,bool seen) { field::step(); choice::step(here,window,seen); }; wheel::also=choice::listen; choice::begin(base);
     HANDLE thread[4]={};
     if(!status.problem) {
         const u8 *at=0;
@@ -142,7 +143,7 @@ static int work(bool byRadio) {
         unsigned e=openWall();
         for(int i=0;i<20 && e && !wall::engine && early() && !shared::area->stop;i++) { ihu_log(L"[receiver] the firewall is not there yet: %x",e); Sleep(3000); e=openWall(); }
         status.wall=e ? e : 1;
-        session::begin(status);
+        session::begin(status,boot::there(boot::in(base,L"tile-video")));
         hw::source={mapOver,mapPaused,mapPeek,mapPop,mapWant};
         finder::status=&status; finder::door=session::port[session::Control];
         DWORD (*const work[4])(void*)={finder::run,hw::run,dim::run,quiet::run};
@@ -167,7 +168,7 @@ static int work(bool byRadio) {
             const unsigned t=GetTickCount();
             finder::joined=session::lines[0].line!=sock::None || session::lines[1].line!=sock::None || session::lines[2].line!=sock::None;
             if(sock::four) { const unsigned far=shared::area->blue.step; status.shown=far>=2; status.phone=far>=3; status.asked=status.joined ? 200 : 0; }
-            quiet::wanted=finder::joined || status.now; quiet::shown=status.now;
+            quiet::wanted=finder::joined || status.now; quiet::shown=status.now; quiet::here=finder::stage || finder::joined || status.now;
             present::wanted=status.now; present::source=(quiet::source&255)==route::CarPlay; present::music=shared::area->sound[0].on && shared::area->sound[0].kind==1;
             // The phone has come, and not only after a short break: with "Start with the car" the app is opened, if it is not.
             if(status.now) { if((!nowAt || t-nowAt>10000) && boot::wanted(base)) reopen::arrived=1; nowAt=t|1; }

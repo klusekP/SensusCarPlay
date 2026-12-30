@@ -17,6 +17,8 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 APP = '0x000000E9'
 NOTES = 'README.homebrew.md'
+# What the notes link to, for the same place in the other repository
+DOCS = ['docs/live-tile.md', 'docs/live-tile-setting.png']
 # What the copy of the source consists of
 FOLDERS = ['src', 'qml', 'tests', 'third_party', 'host', 'tools', 'ihu']
 FILES = ['build.py', 'icon.py', 'preview.py', 'app.conf', 'LICENSE', 'LICENSE-host.txt', 'LICENSE-sdk.txt', 'NOTICE.txt']
@@ -52,6 +54,9 @@ def check():
     for file, said in (('src/receiver.cpp', name), ('src/bluetooth.cpp', name), ('qml/main.qml', name.replace('-', ' '))):
         if said not in text(file):
             sys.exit(f'{file} does not say {said}')
+    for file in re.findall(r'\]\((docs/[^)#]+)', text(NOTES)) + DOCS:
+        if file not in DOCS or not (root/file).is_file():
+            sys.exit(f'{file} is missing, or not in DOCS')
     print(f'{name}: good')
 
 
@@ -79,6 +84,9 @@ def make(repo, package, tool):
     for file in FILES:
         shutil.copy(root/file, source)
     shutil.copy(root/NOTES, repo/'README.md')
+    (repo/'docs').mkdir(exist_ok=True)
+    for file in DOCS:
+        shutil.copy(root/file, repo/file)
 
 
 if __name__ == '__main__':

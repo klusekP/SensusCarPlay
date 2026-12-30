@@ -7,6 +7,7 @@ namespace shared { static struct { unsigned window,opened,reloaded,seen,wantFull
 #include "../src/reopen.h"
 #include "../src/tiles.h"
 #include "../src/choice.h"
+#include "../src/field.h"
 static unsigned clock_=1000; DWORD GetTickCount() { return clock_; } static void (*finish)(); void Sleep(DWORD ms) { clock_+=ms; if(finish) finish(); } DWORD GetLastError() { return 0; } void SetLastError(DWORD) {} BOOL CloseHandle(HANDLE) { return 1; }
 void ihu_log(const wchar_t*,...) {} int wsprintfW(wchar_t *to,const wchar_t*,...) { *to=0; return 0; } static bool file_; HANDLE CreateFileW(const wchar_t*,DWORD,DWORD,void*,DWORD how,DWORD,HANDLE) { if(how==CREATE_ALWAYS) file_=true; return file_ ? (HANDLE)9 : INVALID_HANDLE_VALUE; }
 BOOL ReadFile(HANDLE,void*,DWORD,DWORD*,void*) { return 0; } BOOL WriteFile(HANDLE,const void*,DWORD,DWORD*,void*) { return 0; } HANDLE LoadLibraryW(const wchar_t*) { return (HANDLE)1; }
@@ -85,5 +86,20 @@ int main() {
     // Our app runs off the screen: it plays, and nothing else is touched. No window: opened at once
     { const unsigned was=reopen::full; run(500,true,2); chosen=clock_|1; run(9000,true,2); assert(!opened && reopen::full==was && !reopen::chosen && !chosen); run(300,true,1); assert(reopen::full==was); }
     shared::area->window=0; chosen=clock_|1; run(300,true,0); assert(reopen::chosen && reopen::direct && !opened);
+    // The sizes of the tile (src/field.h): only read, found among the other tables, in both sorts, and asked for again until they are there
+    for(unsigned unit:{2u,4u,1u}) for(unsigned kind:{(unsigned)field::Kind,(unsigned)choice::Kind}) {
+        build(unit); text(0x502101,field::Name); mem[Db]=kind; mem[Db+0x18]=6; mem[Plan+12]=0x33333000;
+        for(unsigned l=0;l<6;l++) for(unsigned c=0;c<5;c++) mem[Data+l*20+c*4]=l*100+c;
+        mem[Db+0x34]=20; mem[Data+3*20+16]=(unsigned)-499; mem[Db+0x38]=0;
+        const auto was=mem; const int w=writes; field::done=false; field::tries=field::lookAt=0; fourth::hmi=(HANDLE)61; fourth::never=false;
+        auto wait=[] { for(int i=0;i<50;i++) { clock_+=100; field::step(); } };
+        wait(); assert(!field::done && field::tries); mem[Db+0x38]=1; wait(); assert(field::done && field::lines==6 && field::columns==5);
+        assert(field::sizes[2][1]==201 && (int)field::sizes[3][4]==-499 && field::sizes[5][0]==500); mem[Db+0x38]=0; assert(mem==was && writes==w);
+        wchar_t s[40]; assert(!wcscmp(field::text(0x502101,s),L"HMICHART_QT_WIDGET_SIZE"));
+    }
+    // Small numbers share a word; another program, no such table, or an odd one: given up in the end, and nothing is written
+    build(2); text(0x502101,field::Name); mem[Db]=field::Kind; mem[Plan+12]=0x44443000; mem[Data]=748u<<16|576; mem[Data+4]=397u<<16|499; field::done=false; field::tries=field::lookAt=0; field::step(); assert(field::done && field::sizes[0][0]==748 && field::sizes[0][1]==576 && field::sizes[0][2]==397 && field::sizes[0][3]==499);
+    for(int how=0;how<5;how++) { build(2); if(how) text(0x502101,field::Name); if(how!=2) mem[Db]=field::Kind; else mem[Db]=5; if(how==1) mem[choice::Manager]=0; if(how==3) mem[Db+0x14]=99; if(how==4) mem.erase(Data); const int w=writes; field::done=false; field::tries=field::lookAt=0; fourth::hmi=(HANDLE)61;
+        for(int i=0;i<2000;i++) { clock_+=100; field::step(); } assert(field::done && field::tries==field::Tries && writes==w); }
     puts("OK");
 }
