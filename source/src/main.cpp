@@ -75,7 +75,7 @@ static void describe(bool collapsed)
 }
 
 // ---- the middle screen's way into the decoder
-static hw::Counter watching;                             // the app has the whole screen, and a session is on
+static hw::Counter watching;                             // the phone is visible, in either layout
 alignas(8) static unsigned char work[projection::LiveInput::Room+projection::Queue::Capacity];
 static projection::LiveInput input(work);
 static bool resumed=true;
@@ -187,15 +187,40 @@ public:
     set("hotspot",(int)b.hotspot); set("knocks",(int)b.knocks); set("far",(int)b.far);
     set("blueStep",(int)b.step); set("blueError",(int)b.error); set("blue",blue);
   }
-  // The picture of the middle screen: on the whole screen only. It is drawn over everything, also over the tile's button.
+  unsigned currentArea() const { return shared::area ? __atomic_load_n(&shared::area->confirmed,__ATOMIC_ACQUIRE) : 0; }
+  bool dynamic() const {
+    const unsigned area=currentArea();
+    return shared::area && shared::area->status.now && (area==shared::Whole || area==shared::Tile);
+  }
+  // The picture for the tile, as large as it fits below our title (shared.h)
+  void position(bool tile) {
+    int w=place.w,h=place.h,y=0;
+    if(tile) {
+      const int high=(w*shared::TileHeight+shared::Canvas/2)/shared::Canvas;
+      if(high<=h) h=high; else w=(h*shared::Canvas+shared::TileHeight/2)/shared::TileHeight;
+      y=(place.h-h)/2;
+      set("videoWidth",w); set("videoHeight",h); set("videoY",y);
+    }
+    const int x=(place.w-w)/2;
+    hw::where=hw::Rect{place.x+x,SCREEN_H-place.y-y-h,w,h};
+    hw::tile.put(tile);
+    set("tileVideo",tile);
+  }
   void watch() {
-    const bool on=shared::area && running==1 && shown && last.state==FULL && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
+    const unsigned confirmed=currentArea();
+    const bool tile=last.state==TILE && confirmed==shared::Tile;
+    const bool fits=tile || (last.state==FULL && confirmed!=shared::Tile);
+    const bool on=shared::area && running==1 && shown && fits && shared::area->status.now && !hw::ended.get() && !hw::broken.get();
+    // How much of the picture is shown, and what a touch at the right edge stands for. A phone without areas uses all of it
+    const int across=tile || (shared::area && shared::area->status.mainWidth==shared::Canvas && shared::area->across==shared::Canvas) ? shared::Canvas : shared::MainWidth;
+    if(across!=touchWide) { touchWide=across; hw::across.put(across); set("touchWide",across); }
+    if(shown && (on && tile)!=(hw::tile.get()!=0)) position(on && tile);
     if(on!=(watching.get()!=0)) { watching.put(on); hw::motion.takes.put(on); set("playing",on); if(!on) view->as<QQuickWindow>()->update(); ihu_log(on ? L"[host] CarPlay on the screen" : L"[host] CarPlay off the screen, %u pictures drawn",hw::motion.drawn.get()); }
     if(on && hw::motion.ready.get()) view->as<QQuickWindow>()->update();
     const int bad=(int)(hw::broken.get() ? hw::broken.get() : hw::ended.get()&0xffff);
     if(bad!=mainError) { mainError=bad; set("mainError",bad); }
   }
-  int mainError=0;
+  int mainError=0,touchWide=0;
   // CarPlay shall be seen: it was chosen on the driver display (reopen.h), or a phone has come
   unsigned fullSeen=0; DWORD fullAgain=0; bool phone=false;
   // "Start with the car". The radio opens an app that was in the fourth tile by itself, and it listens then, too. A receiver
@@ -212,7 +237,11 @@ public:
     }
     if(!shared::area) return;
     const bool with=running==1 && shared::area->status.now;
-    if(with && !phone) whole.came(now);
+    if(with && !phone) {
+      if(dynamic()) { whole.there(); whole.cameAt=0; }
+      else whole.came(now);
+    }
+    if(__atomic_exchange_n(&shared::area->expand,0u,__ATOMIC_ACQ_REL) && dynamic() && shown && last.state==TILE) onFull();
     phone=with;
     const unsigned asks=shared::area->wantFull;
     if(asks!=fullSeen) {
@@ -224,7 +253,7 @@ public:
   }
   void showLibraries() { set("libraryDone",(int)libraries::done); set("libraryCount",(int)libraries::count); set("libraryKept",(int)libraries::kept); set("libraryCopying",(int)libraries::copying); set("libraries",(int)libraries::state); }
   void onProbe(int what) {
-    if(what>=0x1000000) { if(shared::area && watching.get()) shared::touch((unsigned)what&0xffffff); return; }
+    if(what>=0x1000000) { if(shared::area && watching.get() && currentArea()!=shared::Unknown) shared::touch((unsigned)what&0xffffff); return; }
     if(libraries::state==libraries::Working) return;
     if(what==6) { if(running!=1 && blue!=1) { libraries::start(g_base); showLibraries(); } return; }
     if(what==7 || what==8) {
@@ -232,6 +261,13 @@ public:
       ihu_log(L"[host] start with the car: %s%s",now ? L"on" : L"off",done ? L"" : L", it could not be changed");
       set("autoStart",now); set("autoFailed",!done); autoAt=0;
       if(what==7 && done && running!=1 && blue!=1) onProbe(1);      // from now on, not only from the next start
+      return;
+    }
+    if(what==11 || what==12) {
+      if(running==1 || blue==1) return;
+      const wchar_t *file=boot::in(g_base,L"tile-video");
+      if(what==11) boot::put(file,1); else DeleteFileW(file);
+      set("resizeEnabled",boot::there(file));
       return;
     }
     if(what==9 || what==10) {
@@ -287,6 +323,7 @@ public:
   }
   void begin() {
     set("nativeHost",1);
+    set("resizeEnabled",boot::there(boot::in(g_base,L"tile-video")));
     voice::old=boot::there(boot::in(g_base,L"music-old")); set("oldMusic",voice::old);
     if(shared::open()) { startDecoder(); voice::begin(); }
     readStatus();
@@ -304,7 +341,7 @@ protected:
     readStatus(); readBlue(); automatic();
     if(libraries::state==libraries::Working) { libraries::look(); showLibraries(); }
     watch();
-    // This app is for the whole screen: whenever it is opened, it asks for it (full.h).
+    // Without a live tile the app automatically asks for the whole screen (full.h).
     // Not after Home, or nobody could leave it.
     if (whole.stuck(GetTickCount())) { ihu_log(L"[host] the car does not say how the move ended"); look(); }
     if (last.state == TILE && whole.ask(GetTickCount())) askFull();
@@ -350,7 +387,7 @@ private:
       if (visible) {
         place = l;
         if (shared::area && (l.state == TILE || l.state == FULL)) shared::area->moved = GetTickCount()|1;
-        int banner = 0;                                  /* there the unit takes the touches: room for a title */
+        banner = 0;                                      /* there the unit takes the touches: room for a title */
         if (l.state == TILE && l.free_y > l.y && l.free_y < l.y + l.h) { banner = l.free_y - l.y; place.y += banner; place.h -= banner; }
         if (place.w > SCREEN_W) place.w = SCREEN_W;
         if (place.h > SCREEN_H) place.h = SCREEN_H;
@@ -360,12 +397,14 @@ private:
         set("placeHeight", place.h);
         set("banner", banner);
         set("full", l.state == FULL);
-        hw::where = hw::Rect{ place.x, SCREEN_H-place.y-place.h, place.w, place.h };
+        position(l.state==TILE && currentArea()==shared::Tile);
       }
     }
+    if(shared::area && !whole.moving)
+      __atomic_store_n(&shared::area->place,!visible ? shared::Hidden : l.state==TILE ? shared::Tile : shared::Whole,__ATOMIC_RELEASE);
     if (visible == shown) return;
     shown = visible;
-    if (shown && l.state == TILE) whole.opened(GetTickCount()); else whole.there();
+    if (shown && l.state == TILE && !dynamic()) whole.opened(GetTickCount()); else whole.there();
     set("activePane", shown);
     ihu_log(shown ? L"[host] shown" : L"[host] hidden");
     if (!shown) { view->as<QWindow>()->hide(); return; }
@@ -374,7 +413,7 @@ private:
   }
 
   QQuickView *view;
-  Layout last, place;
+  Layout last, place; int banner = 0;
   bool shown;
   int described;                                         /* the tile's text: 0 to be given, 1 given, 2 cleared */
   unsigned frames;
