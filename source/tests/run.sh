@@ -15,7 +15,7 @@ bash tests/build-host.sh "$T"
 rm -f "$T/data/stop"
 names=(); ids=()
 run() { local n=$1; shift; perl -e 'alarm 60; exec @ARGV' "$@" > "$T/$n.out" 2>&1 & names+=("$n"); ids+=($!); }
-for n in voice plane quiet route wheel decoder bluetooth names dns full fourth choice home boot live cluster; do run $n "$T/$n"; done
+for n in voice plane quiet title under route wheel decoder bluetooth names dns full fourth choice home boot live cluster; do run $n "$T/$n"; done
 run voice-lent "$T/voice" lent
 run voice-media "$T/voice" media
 run voice-notice "$T/voice" notice
@@ -23,6 +23,7 @@ run voice-end "$T/voice" end
 for way in programs yes no silent lost slow mend; do run receiver-$way "$T/receiver" $way; done
 run phone "$P" tests/phone.py "$T/host" "$T"
 run preview "$P" preview.py --test
+run thumb "$P" tests/thumb.py "$T/thumb" "$T"
 run qml51 "$P" tests/qml51.py
 # It needs OpenGL, which a computer without a screen only has with a pretended one
 screen=(); if [ "$(uname)" = Linux ] && [ -z "$DISPLAY" ] && command -v xvfb-run >/dev/null; then screen=(env QT_QPA_PLATFORM=offscreen xvfb-run -a); fi

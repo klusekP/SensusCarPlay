@@ -98,6 +98,9 @@ static void press(unsigned v) {
     area->key[n%8]=v;
     __atomic_store_n(&area->keys,n+1,__ATOMIC_RELEASE);
 }
+// The voice button on the wheel, within the receiver only: 2 held, 3 let go, as the phone counts them (session.h)
+static volatile unsigned talks,talk[8];
+static void speak(unsigned v) { const unsigned n=talks; talk[n%8]=v; __atomic_store_n(&talks,n+1,__ATOMIC_RELEASE); }
 static void touch(unsigned v) {
     const unsigned n=area->fingers;
     area->finger[n%64]=v;

@@ -17,7 +17,7 @@ Item {
     property int videoY: 0
     // The radio keeps the touches in the upper part of the open tile (banner), but its own titles are only 66 high. Ours is too, and
     // what is below it begins 6 lines later: so much higher than the part that can be touched. Buttons stay in that part.
-    property string version: "1.0.19 beta"
+    property string version: "1.0.20 beta"
     property int activePane: 0
     property int nativeHost: 0
     property int running: 0
@@ -118,6 +118,7 @@ Item {
     property int mapEta: 1
     property int mapSize: 0
     property int mapZoom: 5
+    property int mapSong: 0
     property int autoStart: 0
     property int oldMusic: 0                             // music goes the way it did before 1.0.7
     property int autoFailed: 0                           // 1 it could not be changed, 2 it went off by itself
@@ -330,7 +331,7 @@ Item {
             visible: big && page===3
             x: 32; y: 194; width: parent.width-64; height: parent.height-194
             Column {
-                width: parent.width; spacing: 12
+                width: parent.width; spacing: 8
                 Repeater {
                     model: 3
                     Rectangle {
@@ -339,15 +340,15 @@ Item {
                         property int chosen: [mapView,mapSide,mapSize][index]
                         property var words: [["Map + directions","Map only","Directions"],["Auto","Left","Right","Top"],["640 × 480","720 × 540","800 × 600"]][index]
                         property bool can: libraries!==1 && (index!==1 || mapView===0)
-                        width: parent.width; height: 116; radius: 22; color: surface; opacity: can ? 1 : 0.5
-                        Text { x: 22; y: 10; font.pixelSize: 24; color: "white"; text: ["Show","Position of directions","Resolution"][index] }
-                        Text { visible: index===2; anchors.right: parent.right; anchors.rightMargin: 22; y: 13; width: parent.width-210; horizontalAlignment: Text.AlignRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 14; font.pixelSize: 20; color: secondary; text: "higher: smaller directions, more map" }
+                        width: parent.width; height: 104; radius: 22; color: surface; opacity: can ? 1 : 0.5
+                        Text { x: 22; y: 7; font.pixelSize: 24; color: "white"; text: ["Show","Position of directions","Resolution"][index] }
+                        Text { visible: index===2; anchors.right: parent.right; anchors.rightMargin: 22; y: 10; width: parent.width-210; horizontalAlignment: Text.AlignRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 14; font.pixelSize: 20; color: secondary; text: "higher: smaller directions, more map" }
                         Repeater {
                             model: choice.words.length
                             Rectangle {
                                 objectName: "map"+choice.setting+index
-                                width: (choice.width-20-(choice.words.length-1)*8)/choice.words.length; height: 56; radius: 16
-                                x: 10+index*(width+8); y: 50
+                                width: (choice.width-20-(choice.words.length-1)*8)/choice.words.length; height: 54; radius: 16
+                                x: 10+index*(width+8); y: 42
                                 color: choice.chosen===index ? "#076bdf" : pick.pressed ? "#39393d" : "#2c2c30"
                                 Text { anchors.centerIn: parent; width: parent.width-16; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 14; font.pixelSize: 23; font.bold: choice.chosen===index; color: "white"; text: choice.words[index] }
                                 MouseArea { id: pick; anchors.fill: parent; enabled: choice.can; onClicked: root.probe(256+choice.setting*16+index) }
@@ -357,7 +358,7 @@ Item {
                 }
                 Rectangle {
                     objectName: "mapZoom"
-                    width: parent.width; height: 80; radius: 22; color: surface; opacity: libraries===1 ? 0.5 : 1
+                    width: parent.width; height: 70; radius: 22; color: surface; opacity: libraries===1 ? 0.5 : 1
                     Text { x: 22; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 24; color: "white"; text: "Map zoom" }
                     Text {
                         objectName: "zoomWords"
@@ -369,7 +370,7 @@ Item {
                         model: 2
                         Rectangle {
                             objectName: "zoom"+index
-                            width: 84; height: 60; radius: 18; y: 10; x: index ? parent.width-width-10 : parent.width-408
+                            width: 84; height: 54; radius: 18; y: 8; x: index ? parent.width-width-10 : parent.width-408
                             color: zoomTap.pressed ? "#39393d" : "#2c2c30"
                             Text { anchors.centerIn: parent; font.pixelSize: 36; color: zoomTap.enabled ? "white" : "#85858f"; text: index ? "+" : "−" }
                             MouseArea { id: zoomTap; anchors.fill: parent; enabled: libraries!==1 && (index ? mapZoom<10 : mapZoom>0); onClicked: root.probe(256+4*16+mapZoom+(index ? 1 : -1)) }
@@ -378,19 +379,34 @@ Item {
                 }
                 Rectangle {
                     objectName: "mapEta"
-                    width: parent.width; height: 80; radius: 22; color: surface; opacity: libraries===1 ? 0.5 : 1
+                    width: parent.width; height: 70; radius: 22; color: surface; opacity: libraries===1 ? 0.5 : 1
                     Text { x: 22; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 24; color: "white"; text: "Arrival time" }
                     Rectangle {
-                        anchors.right: parent.right; anchors.rightMargin: 24; y: 12; width: 98; height: 56; radius: 28
+                        anchors.right: parent.right; anchors.rightMargin: 24; y: 7; width: 98; height: 56; radius: 28
                         color: mapEta ? positive : "#525257"
                         Rectangle { x: mapEta ? 46 : 4; y: 4; width: 48; height: 48; radius: 24; color: "white" }
                     }
                     MouseArea { anchors.fill: parent; enabled: libraries!==1; onClicked: root.probe(256+2*16+(mapEta ? 0 : 1)) }
                 }
+                Rectangle {
+                    objectName: "mapSong"
+                    width: parent.width; height: 70; radius: 22; color: surface; opacity: libraries===1 ? 0.5 : 1
+                    Text { x: 22; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 24; color: "white"; text: "Song under the map" }
+                    Repeater {
+                        model: [3,0,1]
+                        Rectangle {
+                            objectName: "map5"+modelData
+                            width: 130; height: 54; radius: 16; y: 8; x: parent.width-10-(3-index)*width-(2-index)*8
+                            color: mapSong===modelData ? "#076bdf" : songTap.pressed ? "#39393d" : "#2c2c30"
+                            Text { anchors.centerIn: parent; width: parent.width-12; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 14; font.pixelSize: 23; font.bold: mapSong===modelData; color: "white"; text: ["Off","On change","Always"][index] }
+                            MouseArea { id: songTap; anchors.fill: parent; enabled: libraries!==1; onClicked: root.probe(256+5*16+modelData) }
+                        }
+                    }
+                }
                 Text {
                     objectName: "mapWords"
-                    x: 22; width: parent.width-44; wrapMode: Text.WordWrap; font.pixelSize: 20; color: secondary
-                    text: "Used the next time the iPhone connects. The iPhone draws this map, and not every navigation app follows each setting: Waze ignores the zoom."
+                    x: 22; width: parent.width-44; wrapMode: Text.WordWrap; font.pixelSize: 19; color: secondary
+                    text: "The song changes at once, the rest the next time the iPhone connects. Waze ignores the zoom."
                 }
             }
         }

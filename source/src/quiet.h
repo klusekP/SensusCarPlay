@@ -37,6 +37,10 @@ static void listen() {
 enum : unsigned { Named=5, Label=0x34, Own=0xc, Often=50 };
 static volatile int shown,named;                          // shown: the phone is with us; named: the number is ours
 static volatile unsigned turn;                            // goes up with each change: tiles.h then has the HMI ask anew
+static volatile unsigned titles;                          // goes up with each title for the driver display (title.h)
+static volatile bool calm;                                // the song stands under the map all the time: the radio's own notice of a new one is not to come (tiles.h)
+static volatile bool silent;                              // the driver wants no songs on the driver display (cluster.h, Silent)
+static void (*also)();                                    // title.h: it looks into the same program
 static DWORD labelAt;
 static unsigned renamed;
 static bool face(DWORD &at,unsigned &number,unsigned char &own) {
@@ -158,8 +162,9 @@ static DWORD run(void*) {
     if(handler) handler(1,onCrash);
     repair();
     { HANDLE i=LoadLibraryW(L"IPILib.dll"); void *p=i ? (void*)GetProcAddressW(i,L"?RequestStartUpCarPlayEvent@IPI_HMIManager@@SA?AW4IPI_RESULT@@XZ") : 0; memcpy(&change,&p,sizeof p); if(!p) ihu_log(L"[start] the radio has no such call"); }
-    while(!over) { step(); label(); if(!never) { listen(); begin(); } Sleep(200); }
+    while(!over) { step(); label(); if(!never) { listen(); begin(); if(also) also(); } Sleep(200); }
     shown=0; label();
+    if(also && !never) also();                            // what title.h has set goes as well
     for(int i=0;i<10 && !off();i++) Sleep(100);
     if(on) ihu_log(L"[quiet] the switch stays on until the phone is connected anew or the radio restarts");
     drop();

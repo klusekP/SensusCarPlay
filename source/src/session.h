@@ -440,6 +440,17 @@ static void buttons() {
         ihu_log(L"[events] button %u for the phone: %u %u",k,down,up);
     }
 }
+// The voice button, as the radio's own CarPlay sends it: Siri listens from the first to the second
+static unsigned talksDone;
+static void talks() {
+    const unsigned to=__atomic_load_n(&shared::talks,__ATOMIC_ACQUIRE);
+    if(to-talksDone>8) talksDone=to-8;
+    while(talksDone!=to) {
+        const unsigned v=shared::talk[talksDone++%8];
+        w.clear(); Node *p=w.dict(); w.set(p,"siriAction",v);
+        ihu_log(L"[events] Siri, %s: %u",v==2 ? L"the button is held" : L"let go",(unsigned)command("requestSiri",p));
+    }
+}
 static void fingers() {
     const unsigned to=__atomic_load_n(&shared::area->fingers,__ATOMIC_ACQUIRE);
     if(to-fingersDone>64) fingersDone=to-64;
@@ -889,12 +900,13 @@ static void step(unsigned ms) {
     if(events.line!=None && status->now) {
         if(resize.pending || shared::area->confirmed==shared::Unknown) fingersDone=shared::area->fingers;
         else fingers();
+        talks();
         buttons();
         owner_();
         sounds[0].speak(door[Sound]);
         unsigned *want[2]={&shared::area->wantMain,&wantMap};
         for(unsigned i=0;i<2;i++) if(screen[i].line!=None && *want[i] && t-keyAt[i]>1000) { *want[i]=0; keyAt[i]=t; wholePicture(i?MapId:MainId); }
-    } else { if(resize.pending) resize.reset(shared::Unknown); fingersDone=shared::area->fingers; keysDone=shared::area->keys; takenSeen=shared::area->taken; returnedSeen=shared::area->returned; sound_=Theirs; }
+    } else { if(resize.pending) resize.reset(shared::Unknown); fingersDone=shared::area->fingers; keysDone=shared::area->keys; talksDone=shared::talks; takenSeen=shared::area->taken; returnedSeen=shared::area->returned; sound_=Theirs; }
     // A cable that is pulled out says nothing. The phone answers for the clock every second.
     if(owner && (events.stuck || t-heard>5000)) { ihu_log(L"[session] the phone %s",events.stuck ? L"does not read any more" : L"is silent"); owner->end(); }
     for(Line &l:lines) if(l.line!=None && &l!=owner && t-l.heardAt>30000) { ihu_log(L"[control] an idle line is closed"); l.end(); }

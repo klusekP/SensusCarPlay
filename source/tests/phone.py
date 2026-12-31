@@ -198,7 +198,7 @@ try:
     stranger(m['dataPort'])
     s1, n1 = stream(m['dataPort'], z, big, f'{canvas}x856')
     said = []
-    while len(said) < 12: said.append(plistlib.loads(e.message()[2]))
+    while len(said) < 14: said.append(plistlib.loads(e.message()[2]))
     at = lambda b: (b[1], b[2] | b[3] << 8, b[4] | b[5] << 8)
     touches = [x['hidReport'] for x in said if x['type'] == 'hidSendReport' and x['uuid'] == '2a2a2a2a' and len(x['hidReport']) == 12]
     # The first finger alone, exactly as before: reports where the second one is not down and at the origin.
@@ -208,6 +208,7 @@ try:
     both = [b for b in touches if b[1] == 1 and b[7] == 1]
     assert both and (both[0][8] | both[0][9] << 8, both[0][10] | both[0][11] << 8) == (600, 400), both
     keys = [x['hidReport'] for x in said if x['type'] == 'hidSendReport' and x['uuid'] == '2a2a2a2c']; assert keys == [b'\3', b'\0', b'\4', b'\0', b'\5', b'\0'], keys
+    assert [x['params'] for x in said if x['type'] == 'requestSiri'] == [{'siriAction': 2}, {'siriAction': 3}], said
     m = l.ask('SETUP', '/1', {'streams': [{'type': 111, 'streamConnectionID': 7}, {'type': 100, 'audioType': 'media', 'audioFormat': 0x800, 'streamConnectionID': 9}, {'type': 130}]})['streams']
     assert [x['type'] for x in m] == [111, 100] and m[1]['streamConnectionID'] == 9
     s2, n2 = stream(m[0]['dataPort'], z, 7, '800x600' if chosen else '640x480', spoil=True)

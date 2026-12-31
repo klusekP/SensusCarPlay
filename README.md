@@ -16,6 +16,14 @@ If the app stays on "iPhone: waiting", or the car shows a CarPlay connection err
 
 This is a workaround and may not help in every car. If it does not, please [open an issue](https://github.com/klusekP/SensusCarPlay-Source/issues) with your car's model and year, IHU version, iOS version and the report from **Settings > Test > Save to USB**.
 
+## 1.0.20-beta • The song on the driver display
+
+- **Title, artist, album and cover of what the iPhone plays** are now passed on to the driver display, to the place where the radio shows its own music. To see them there, turn off the map on the driver display in the car's settings.
+- The app has the radio's own CarPlay ask the iPhone for them. This works only with the version of the car's CarPlay program that the app knows; with any other nothing changes.
+- **Song under the map:** new under **Settings > Driver display**. **On change**, the default: only the car's own short notice of a new song. **Always**: the title and artist stay under the map with a small cover on the left, where the car's own navigation shows "Position" and the street. The car's own notice of a new song does not appear then, and the place keeps its size. When you choose another setting, "Position" is back within a few seconds. **Off**: no songs on the driver display at all, also not with its map turned off. While the car's navigation gives directions, they are shown as usual.
+- **Siri with the voice button on the steering wheel:** hold it to talk to Siri, press it briefly for the car's own voice control.
+- Thanks to [josepho-dd](https://github.com/josepho-dd) for the comparison with the factory CarPlay!
+
 ## 1.0.19-beta • Your map on the driver display
 
 - **New settings for the driver display**, under **Settings > Driver display**. [All settings, with pictures](docs/driver-display.md).
