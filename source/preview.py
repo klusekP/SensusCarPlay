@@ -90,11 +90,11 @@ for full, box in ((1, (10, 56, 748, 856)), (0, (10, 200, 748, 397))):
             words = find(root, 'mapWords'); assert words.mapToItem(root, QPointF(0, words.height())).y() <= 56+856-12, words.mapToItem(root, QPointF(0, words.height()))
             if name == 'start': view.grabWindow().copy(8, 56, 752, 856).save(str(base/'out/settings-map.png'))      # docs/driver-display-settings.png
             calls.clear()
-            for setting, many in ((0, 3), (1, 4), (3, 3)):
-                for k in range(many):
+            for setting, all_ in ((0, (0, 1, 2)), (1, (0, 1, 2, 3)), (3, (0, 1, 2)), (5, (0, 1, 3))):
+                for k in all_:
                     b = find(root, f'map{setting}{k}'); assert b.childItems()[0].property('paintedWidth') < b.width()-8, (setting, k); press(f'map{setting}{k}')
             press('zoom0'); press('zoom1'); press('mapEta')
-            assert calls == [256, 257, 258, 272, 273, 274, 275, 304, 305, 306, 324, 326, 288], calls
+            assert calls == [256, 257, 258, 272, 273, 274, 275, 304, 305, 306, 336, 337, 339, 324, 326, 288], calls
             for key, value in dict(mapView=1, mapSide=3, mapEta=0, mapSize=2, mapZoom=0).items(): root.setProperty(key, value)
             QTest.qWait(20); calls.clear(); press('map12'); press('zoom0'); press('zoom1'); press('mapEta'); assert calls == [321, 289], calls
             root.setProperty('mapView', 0); QTest.qWait(20)
