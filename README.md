@@ -16,6 +16,19 @@ If the app stays on "iPhone: waiting", or the car shows a CarPlay connection err
 
 This is a workaround and may not help in every car. If it does not, please [open an issue](https://github.com/klusekP/SensusCarPlay-Source/issues) with your car's model and year, IHU version, iOS version and the report from **Settings > Test > Save to USB**.
 
+## 1.0.19-beta • Your map on the driver display
+
+- **New settings for the driver display**, under **Settings > Driver display**. [All settings, with pictures](docs/driver-display.md).
+  - **Resolution:** 640 × 480, 720 × 540 or 800 × 600. A higher one makes the directions smaller and shows more of the map, in every navigation app.
+  - **Map zoom:** up to five steps closer or further away. Apple Maps and Google Maps follow it, Waze does not.
+  - **What is shown, and where:** the map with directions, the map only or the directions only; directions on the left, on the right or at the top; arrival time on or off. These are meant for Apple Maps, other apps may ignore them.
+  - The choices are kept and count from the next connection on. With nothing changed, the map looks as before.
+- **Smoother picture on the centre screen:** the graphics chip now reads the decoder's pictures directly instead of having them copied. If the radio does not support it, the app goes on as before.
+- **The live tile keeps its picture** while it changes between the tile and the whole screen.
+- **Start with the car** is no longer switched off by two short drives, and an update has to prove itself again.
+- **More reliable:** the app tries again when the car's sound output fails, a phone that stops answering does not block **Stop** any more, an old map goes away when its decoder has given up, and **Save to USB** does not freeze the screen.
+- Thanks to Egor Blinov ([escaton](https://github.com/escaton)) for the smoother picture and the live tile, and to Alec Meelan ([alecmeelan](https://github.com/alecmeelan)) for the code review and its fixes!
+
 ## 1.0.18-beta • CarPlay in the open tile
 
 - **CarPlay can stay visible in the open tile on the home screen**, not only on the whole screen. The iPhone redraws its picture for the smaller space, and it fills the tile below the title. Every touch there goes to the iPhone. The button at the top of the CarPlay dock opens the whole screen.
