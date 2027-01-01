@@ -15,6 +15,7 @@ static unsigned begun;
 #include "export.h"
 #include "live.h"
 #include "boot.h"
+#include "night.h"
 #include "service.h"
 #include "programs.h"
 #include "quiet.h"
@@ -142,7 +143,7 @@ static int work(bool byRadio) {
       DeleteFileW(file); }
     ihu_log_to_file(file);
     begun=GetTickCount();
-    ihu_log(L"[receiver] SensusCarPlay 1.0.20-beta%s, %u s after the radio",byRadio ? L", started by the radio" : L"",begun/1000);
+    ihu_log(L"[receiver] SensusCarPlay 1.0.21-beta%s, %u s after the radio",byRadio ? L", started by the radio" : L"",begun/1000);
     static const wchar_t *const reports[]={L"odbiornik.txt",L"odbiornik-1.txt",L"odbiornik-2.txt",L"odbiornik-3.txt"};
     live::begin(base,reports,4,0);
     source::repair(base);                                 // a wireless test cut short may have left the car's internet switched; put it back
@@ -172,6 +173,7 @@ static int work(bool byRadio) {
         unsigned e=openWall();
         for(int i=0;i<20 && e && !wall::engine && early() && !shared::area->stop;i++) { ihu_log(L"[receiver] the firewall is not there yet: %x",e); Sleep(3000); e=openWall(); }
         status.wall=e ? e : 1;
+        night::prime(base);
         cluster::home=base; quiet::silent=cluster::one(cluster::Song)==cluster::Silent; quiet::calm=cluster::one(cluster::Song)==1;
         session::begin(status,boot::there(boot::in(base,L"tile-video")));
         hw::source={mapOver,mapPaused,mapPeek,mapPop,mapWant};
